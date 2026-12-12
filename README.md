@@ -10,13 +10,14 @@
 
 ## بنية الاستضافة المستهدفة
 
-- **الواجهة:** React وVite؛ إعداد Vercel في `vercel.json`، ومجلد البناء `dist/public`.
+- **الواجهة:** React وVite على Cloudflare Pages، بأمر البناء `pnpm build` ومجلد الناتج `dist/public`.
+- **تمرير API:** Pages Functions في `functions/` تستخدم Service Binding باسم `API` إلى Worker، مع fallback داخلي للـSPA.
 - **الخلفية وAPI:** Cloudflare Worker باسم `malath-website`، مع D1 binding اسمه `DB`.
 - **قاعدة البيانات:** Cloudflare D1، قاعدة الإنتاج `malath-prod`؛ لا تُعد استيراد بياناتها أو تطبيق migrations على الإنتاج دون نسخة احتياطية ومراجعة.
 - **الجدولة:** Cron في Worker كل دقيقة. Web Push يبقى معطلًا حتى ضبط مفاتيح VAPID.
 - **لوحة الإحصاءات:** المسار `/admin/statistics` غير ظاهر في تنقل الزوار. بعد نشر Worker، يضيف المالك `ADMIN_STATS_PASSWORD` بنفسه كـSecret في Cloudflare؛ لا تضع كلمة المرور في Git أو ملفات الواجهة.
 
-هذه إعدادات النشر المقصودة، وليست تأكيدًا بأن الموقع أصبح منشورًا. لا تغيّر DNS أو أسماء الخوادم ولا تعدّل `watch-ar-worker`.
+هذه إعدادات النشر المقصودة، وليست تأكيدًا بأن الموقع أصبح منشورًا. استخدم نطاق `pages.dev` الافتراضي فقط، ولا تغيّر DNS أو أسماء الخوادم ولا تعدّل `watch-ar-worker`.
 
 ## تطوير موقع الويب محليًا
 
