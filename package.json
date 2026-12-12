@@ -7,6 +7,8 @@
     "dev": "vite --host",
     "dev:worker": "wrangler dev --port 8787",
     "build": "vite build",
+    "build:worker": "node scripts/build-worker.mjs",
+    "deploy:worker": "node scripts/deploy-worker.mjs",
     "start": "wrangler dev --port 8787",
     "check": "tsc --noEmit",
     "format": "prettier --write .",
