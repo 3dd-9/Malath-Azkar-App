@@ -1,0 +1,54 @@
+{
+  "name": "مَلاذ — الأذكار اليومية",
+  "short_name": "مَلاذ",
+  "description": "الأذكار ومواقيت الصلاة مع تنبيهات الأذان.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f8f6",
+  "theme_color": "#0d554d",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "مواقيت الصلاة",
+      "url": "/prayer"
+    },
+    {
+      "name": "أذكار الصباح",
+      "url": "/?c=morning"
+    },
+    {
+      "name": "أذكار المساء",
+      "url": "/?c=evening"
+    },
+    {
+      "name": "أذكار النوم",
+      "url": "/?c=sleep"
+    }
+  ]
+}

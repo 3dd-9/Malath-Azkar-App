@@ -1,0 +1,17 @@
+name = "malath-website"
+main = "server/worker.ts"
+compatibility_date = "2026-12-08"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "malath-prod"
+database_id = "7fae29ec-1795-4431-a3b7-a8f347e656c9"
+migrations_dir = "drizzle/d1"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+NODE_ENV = "production"

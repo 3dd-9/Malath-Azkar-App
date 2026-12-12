@@ -1,0 +1,1 @@
+ALTER TABLE `pushSubscriptions` MODIFY COLUMN `prayers` varchar(80);

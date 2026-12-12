@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1764355344850,
+      "tag": "0000_slimy_gamma_corps",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1764355385898,
+      "tag": "0001_windy_blue_blade",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796573870143,
+      "tag": "0002_grey_wiccan",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1796642518734,
+      "tag": "0003_prayer_times",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1796708323159,
+      "tag": "0004_prayers_length",
+      "breakpoints": true
+    }
+  ]
+}
