@@ -1,4 +1,4 @@
-import { mkdir } from "node:fs/promises";
+import { copyFile, mkdir } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -8,14 +8,13 @@ await mkdir("dist", { recursive: true });
 
 await execFileAsync("pnpm", [
   "exec",
-  "esbuild",
-  "server/worker.ts",
-  "--bundle",
-  "--format=esm",
-  "--platform=node",
-  "--outfile=dist/worker.js",
-  "--external:cloudflare:node",
-  "--log-level=warning",
+  "wrangler",
+  "deploy",
+  "--dry-run",
+  "--outdir=dist/worker-bundle",
+  "--config=wrangler.toml",
 ], { stdio: "inherit" });
+
+await copyFile("dist/worker-bundle/worker.js", "dist/worker.js");
 
 console.log("Worker bundle created at dist/worker.js");
