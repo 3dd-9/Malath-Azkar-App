@@ -1,89 +1,105 @@
-# نشر واجهة مَلاذ على Vercel وخلفيتها على Cloudflare
+# نشر مَلاذ أذكار على Cloudflare
 
-## الحالة والتصميم
+## البنية والنطاق
 
-- **الواجهة العامة:** Vite/React على Vercel، ناتج البناء `dist/public`.
-- **الخادم وD1:** Cloudflare Worker `malath-website` مع قاعدة `malath-prod` وربط `DB`.
-- **التمرير:** Vercel يعيد كتابة `/api/*` و`/healthz` و`/robots.txt` و`/sitemap.xml` إلى Worker؛ يظل عنوان المستخدم على نطاق Vercel وتبقى الكوكيز من نفس النطاق.
-- **الدومين:** سيعطي Vercel عنوانًا افتراضيًا `*.vercel.app`. لا يلزم شراء نطاق أو تعديل DNS لهذا العنوان. أضف نطاقًا خاصًا لاحقًا فقط إذا زوّد المالك اسمه ووافق على إعداداته.
-- **البيانات:** مخطط D1 والبيانات موجودان بالفعل. لا تُعد استيرادهما ولا تُعد تطبيق الترحيل على الإنتاج دون نسخة احتياطية ومراجعة.
-- لا تستخدم `watch-ar-worker` لهذا الموقع ولا تعدّل إعداداته.
+- **الواجهة:** مشروع Cloudflare Pages باسم `malath-azkar` على `https://malath-azkar.pages.dev`.
+- **فرع الإنتاج:** `cloudflare-pages` في مستودع `3dd-9/Malath-Azkar-App`.
+- **الخلفية:** Cloudflare Worker باسم `malath-website`.
+- **قاعدة البيانات:** قاعدة D1 الحالية `malath-prod`، مربوطة بالاسم `DB`.
+- **ربط Pages بالخلفية:** Service Binding باسم `API` يشير إلى Worker `malath-website`.
+- لا تستخدم Vercel، ولا تغيّر DNS أو النطاق، ولا تنشئ موارد مدفوعة لهذا النشر.
 
-## 1. التطوير والفحص المحلي
+## نشر الواجهة عبر Pages
 
-شغّل الخلفية والواجهة في نافذتين منفصلتين؛ يوجّه Vite المسارات المحلية إلى Wrangler على المنفذ 8787:
+إعدادات مشروع Pages:
 
-```bash
-corepack pnpm install --frozen-lockfile
-# نافذة 1
-corepack pnpm dev:worker
-# نافذة 2
-corepack pnpm dev
+```text
+Root directory: /
+Build command: pnpm build
+Output directory: dist/public
+Production branch: cloudflare-pages
+Compatibility date: 2026-12-08
+Compatibility flag: nodejs_compat
 ```
 
-قبل النشر:
+تدفع تغييرات الموقع إلى فرع `cloudflare-pages` ليبدأ Cloudflare Pages البناء والنشر تلقائيًا. عنوان الإنتاج هو `https://malath-azkar.pages.dev`.
 
-```bash
-corepack pnpm check
-corepack pnpm test
-corepack pnpm build
-corepack pnpm exec wrangler deploy --dry-run
+## بناء Worker ونشره
+
+يبدأ نشر Worker من GitHub Actions عبر `.github/workflows/deploy-worker.yml`. يبني `scripts/build-worker.mjs` الحزمة باستخدام `wrangler deploy --dry-run` محليًا فقط، ثم يرفع `scripts/deploy-worker.mjs` الحزمة إلى Cloudflare API. لا يسجّل هذا المسار دخول Wrangler ولا ينشر من خلال Wrangler.
+
+لعمل workflow، أضف في مستودع GitHub ضمن **Settings → Secrets and variables → Actions** الأسرار التالية:
+
+- `CLOUDFLARE_ACCOUNT_ID`: معرّف حساب Cloudflare.
+- `CLOUDFLARE_API_TOKEN`: رمز API بصلاحية تعديل Worker وإعداد Cron في الحساب.
+
+لا تضع هذه القيم في Git أو ملفات المشروع. بعد تغيير ملفات `server/` أو سكربتات البناء والنشر، ادفع التغيير إلى `cloudflare-pages` وتحقق من نجاح workflow باسم **Deploy malath-website Worker**.
+
+إعدادات Worker:
+
+```text
+Name: malath-website
+Entry point: server/worker.ts
+D1 binding: DB → malath-prod
+D1 database ID: 7fae29ec-1795-4431-a3b7-a8f347e656c9
+Compatibility date: 2026-12-08
+Compatibility flag: nodejs_compat
+NODE_ENV: production
+Cron: * * * * *
 ```
 
-## 2. نشر الخلفية على Cloudflare
+لا تغيّر D1 binding أو اسم Worker أو جدول Cron دون مراجعة. تُشغّل مهمة Cron كل دقيقة لجدولة الإشعارات عند إعداد Web Push.
 
-سجّل الدخول إلى Wrangler في بيئة النشر، ثم انشر Worker:
+## أسرار Worker
 
-```bash
-corepack pnpm exec wrangler deploy
+أضف `ADMIN_STATS_PASSWORD` بنفسك كـ **Secret** من Cloudflare Dashboard:
+
+1. افتح **Workers & Pages → malath-website → Settings → Variables and Secrets**.
+2. أضف Secret باسم `ADMIN_STATS_PASSWORD` واختر كلمة مرور قوية وفريدة.
+3. لا ترسلها في المحادثة ولا تحفظها في Git أو في متغير يبدأ بـ `VITE_`.
+
+يمكن إضافة السر عبر Cloudflare API باستخدام:
+
+```text
+PUT /accounts/{account_id}/workers/scripts/malath-website/secrets
+Content-Type: application/json
+Body: {"name":"ADMIN_STATS_PASSWORD","type":"secret_text","text":"<value>"}
 ```
 
-لا يلزم بناء Vite لنشر Worker وحده. إعداد D1 وCron و`workers.dev` موجود في `wrangler.toml`. عنوان Worker المستخدم في إعادة الكتابة هو `https://malath-website.abdulrahmanabbas320.workers.dev`؛ لا تُغيّر ربط D1 أو اسم Worker.
+استخدم رمز API بصلاحية تعديل Worker، ومرّر قيمة السر بطريقة آمنة من مدير أسرار. لا تكتب القيمة في ملف أو سجل أو أمر محفوظ.
 
-بعد معرفة عنوان Vercel النهائي، اضبط متغير Worker `SITE_URL` إلى عنوان الواجهة الكامل، مثل `https://<project>.vercel.app`، حتى يشير `robots.txt` و`sitemap.xml` إلى المضيف الصحيح. يمكن ضبطه كمتغير غير سري من Cloudflare Dashboard أو في `[vars]` بـ`wrangler.toml` ثم إعادة نشر Worker.
+عند غياب `ADMIN_STATS_PASSWORD`، تظل المصادقة مغلقة ويرجع تسجيل الدخول `503`. لا تظهر صفحة الإحصاءات في تنقل الزوار، وواجهة بيانات الإحصاءات تتطلب جلسة مصادقًا عليها.
 
-## 3. نشر الواجهة على Vercel
+يبقى Web Push معطلًا إلى أن تضيف مفاتيح `VAPID_PUBLIC_KEY` و`VAPID_PRIVATE_KEY` و`VAPID_SUBJECT` بنفسك كإعدادات Worker المناسبة. لا تنقل أسرار OAuth القديمة مثل `JWT_SECRET` أو `OAUTH_SERVER_URL` أو `OWNER_OPEN_ID` إلى هذا النشر. لا تستخدم `VITE_*` لأي سر؛ قيم Vite تصبح جزءًا من ملفات الواجهة العامة.
 
-- اربط مجلد المشروع الجذري كمشروع Vite، أو شغّل Vercel CLI من جذر المشروع بعد تسجيل الدخول.
-- `vercel.json` يحدد أمر البناء `pnpm build` ومجلد الناتج `dist/public` وإعادة كتابة مسارات API إلى Worker.
-- ينتج Vercel عنوانًا افتراضيًا تحت `vercel.app`. بعد ظهوره، أعد نشر Worker مع `SITE_URL` المطابق له، ثم أعد نشر الواجهة إذا غيّرت إعداداتها.
-- تُستخدم متغيرات Vercel النظامية `VERCEL_PROJECT_PRODUCTION_URL` و`VERCEL_URL` لإدراج عنوان النشر في بيانات Open Graph وcanonical أثناء البناء.
-- لم يُربط نطاق مخصص. لا تغيّر Nameservers أو DNS قبل موافقة صريحة من المالك.
+## حماية قاعدة الإنتاج
 
-## 4. كلمة مرور لوحة الإحصاءات
+قاعدة `malath-prod` هي قاعدة الإنتاج الحالية. لا تنشئ قاعدة بديلة، ولا تنفّذ عليها migrations أو `db:push` أو `db:remote`، ولا تعِد seed أو استيراد البيانات. لا تحذف أو تعدّل جداولها أو بياناتها أثناء النشر. يستخدم Worker ربط D1 باسم `DB` لقراءة البيانات وتحديث الاستخدام والاشتراكات فقط عند استدعاء وظائف التطبيق.
 
-المسار `/admin/statistics` غير موجود في تنقل الزوار، كما أن API الإحصاءات محمي بالجلسة. بعد نشر Worker، عيّن `ADMIN_STATS_PASSWORD` بنفسك كـ **Secret**:
+## الفحص بعد النشر
 
-1. افتح Cloudflare Dashboard ثم **Workers & Pages** واختر `malath-website`.
-2. من **Settings → Variables and Secrets** أضف Secret باسم `ADMIN_STATS_PASSWORD` وضع كلمة مرور قوية وفريدة.
-3. لا ترسل كلمة المرور في المحادثة ولا تضعها في Git أو ملف مشروع.
+تحقق من نقاط الموقع التالية:
 
-يمكن بدلًا من ذلك إدخال القيمة تفاعليًا عبر `pnpm exec wrangler secret put ADMIN_STATS_PASSWORD` من جلسة Wrangler موثّقة. عند غياب Secret تكون المصادقة مغلقة وتُرجع محاولة الدخول `503`؛ لا تعرض واجهة API الإحصاءات دون جلسة صالحة.
+```text
+GET https://malath-azkar.pages.dev/
+GET https://malath-azkar.pages.dev/healthz
+GET https://malath-azkar.pages.dev/robots.txt
+GET https://malath-azkar.pages.dev/sitemap.xml
+GET https://malath-azkar.pages.dev/api/trpc/azkar.list?input=%7B%22json%22%3A%7B%7D%7D
+```
 
-## 5. إعدادات اختيارية
+يجب أن يعيد مسار `azkar.list` الأذكار من D1. وللتحقق من الحماية، يتوقع أن يعيد `GET /api/admin/stats/session` قيمة `authenticated: false` دون جلسة، وأن يرفض `statistics.summary` غير المصادق عليه. يتوقع أن يعيد `push.config` قيمة `publicKey: null` حتى تضبط مفاتيح VAPID.
 
-- `VAPID_PUBLIC_KEY` و`VAPID_PRIVATE_KEY` و`VAPID_SUBJECT`: لتفعيل Web Push؛ المفتاح الخاص Secret. الإشعارات لا تعمل حتى تضبطها وتختبرها.
-- إعدادات OAuth القديمة مثل `JWT_SECRET` و`VITE_APP_ID` و`OAUTH_SERVER_URL` و`OWNER_OPEN_ID` لا تُنسخ من `.project-config.json`. يلزم مزود OAuth متوافق واختبار مستقل.
-- لا تضف مفاتيح سرية إلى Vercel كمتغيرات `VITE_*`؛ هذه القيم تُضمّن في JavaScript العام. مفتاح Maps لم يُهيأ في هذا النشر.
-- `DATABASE_URL` و`DRIZZLE_DATABASE_URL` ليسا مطلوبين في Worker؛ البيانات تأتي عبر D1 binding `DB`.
+## الفحوص المحلية
 
-## 6. التحقق بعد النشر
+قبل الدفع:
 
-تحقق من التالي على عنوان Vercel:
+```bash
+pnpm install --frozen-lockfile
+pnpm check
+pnpm test
+pnpm build
+node scripts/build-worker.mjs
+```
 
-- الصفحة الرئيسية و`/prayer` و`/privacy` و`/admin/statistics` تُحمّل عند فتح الرابط مباشرة.
-- `/healthz` يعيد HTTP 200 عبر إعادة الكتابة.
-- الأذكار تُقرأ من D1 عبر `/api/trpc`.
-- `/admin/statistics` لا يظهر في التنقل العام، ولا تُعرض الإحصاءات دون كلمة مرور وجلسة صالحة.
-- `robots.txt` و`sitemap.xml` يستخدمان عنوان Vercel لا عنوان Worker.
-- اختبر Web Push فقط بعد ضبط VAPID على أجهزة فعلية.
-
-## 7. البيانات القديمة
-
-احتفظ بقاعدة MySQL/TiDB القديمة كنسخة احتياطية مؤقتة حتى ينجح الموقع المنشور وتُراجع بيانات D1. بعد التأكد، دوّر كلمة مرور MySQL القديمة وألغِ أي اعتماد لم يعد مستخدمًا.
-
-## مراجع إعداد الاستضافة
-
-- [Vercel: نشر مشاريع Vite](https://vercel.com/docs/frameworks/frontend/vite)
-- [Vercel: Rewrites إلى أصل خارجي](https://vercel.com/docs/routing/rewrites)
-- [Vercel: متغيرات النظام](https://vercel.com/docs/environment-variables/system-environment-variables)
+الأمر الأخير ينشئ حزمة Worker ويفحصها بوضع `--dry-run` فقط. يظل الرفع الفعلي مسؤولية GitHub Actions عبر Cloudflare API.
