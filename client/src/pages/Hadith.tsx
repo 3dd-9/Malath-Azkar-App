@@ -36,7 +36,7 @@ export default function Hadith() {
     <SiteShell>
       <PageHero
         title="الحديث الشريف"
-        subtitle="ابحث بالكلمات المفتاحية في أحاديث صحيحة منتقاة من الكتب التسعة، ومعها حديث جديد كل يوم."
+        subtitle="ابحث بالكلمات المفتاحية في أحاديث نبوية مختارة من كتب الحديث التسعة، ومعها حديث جديد كل يوم."
       >
         <SearchBox
           value={query}
@@ -129,7 +129,7 @@ export default function Hadith() {
 
         <p className="rounded-2xl bg-[var(--s-chip-bg)] p-4 text-sm leading-7 text-[var(--s-chip-fg)]">
           الأحاديث منتقاة من {BOOKS.length} كتب فقط: {BOOKS.map(item => item.label).join("، ")}. وعدد المتاح منها
-          الآن {HADITHS.length} حديثًا. يُنصح بالرجوع إلى المصدر المذكور للتحقق قبل النقل.
+          الآن {HADITHS.length} حديثًا. يُرجى التحقق من نص الحديث ورقمه في المصدر الأصلي قبل النقل.
         </p>
       </main>
     </SiteShell>
