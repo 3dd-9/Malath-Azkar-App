@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
 import { toast } from "sonner";
 import prayerJson from "@shared/prayerTimes.json";
 import {
@@ -17,7 +16,7 @@ import {
   type PrayerData,
   type PrayerKey,
 } from "@shared/prayer";
-import SectionNav from "@/components/SectionNav";
+import SiteShell from "@/components/SiteShell";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -27,7 +26,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useSiteTheme } from "@/hooks/useSiteTheme";
 import {
   isIos,
   isStandalone,
@@ -35,7 +33,6 @@ import {
   useReminders,
   type PrayerPrefs,
 } from "@/hooks/useReminders";
-import { useInstallPrompt } from "@/lib/install";
 import { playAdhan, stopAdhan } from "@/lib/adhan";
 import {
   BellRing,
@@ -43,11 +40,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
-  Download,
   Loader2,
   Maximize2,
-  Moon,
-  Sun,
   Volume2,
   X,
 } from "lucide-react";
@@ -160,8 +154,6 @@ function ClockMode({
 }
 
 export default function PrayerTimes() {
-  const { theme, toggleTheme } = useSiteTheme();
-  const installer = useInstallPrompt();
   const now = useNow();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [clockOpen, setClockOpen] = useState(false);
@@ -265,39 +257,21 @@ export default function PrayerTimes() {
     setSettingsOpen(false);
   };
 
-  const headerButton = "border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white";
+  const headerButton = "border-white/25 bg-white/5 text-white hover:bg-white/15 hover:text-white";
   const actionButton =
     "border-[var(--s-input)] bg-[var(--s-surface)] text-[var(--s-fg)] hover:bg-[var(--s-chip-bg)]";
   const pushPossible = pushSupported() && Boolean(reminder.publicKey);
 
   return (
-    <div dir="rtl" data-theme={theme} className="site min-h-screen bg-[var(--s-bg)] text-[var(--s-fg)]">
-      <header className="border-b border-black/20 bg-[var(--s-header)] text-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 md:px-8">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">مَلاذ</h1>
-            <p className="text-sm text-white/70">مواقيت الصلاة — {data.place}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {installer.available && (
-              <Button variant="outline" size="sm" onClick={installer.install} className={headerButton}>
-                <Download className="ms-1 h-4 w-4" />
-                <span className="hidden sm:inline">تثبيت</span>
-              </Button>
-            )}
-            <Button variant="outline" size="icon" className={headerButton} onClick={toggleTheme} aria-label="الوضع الليلي">
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </Button>
-            <Button variant="outline" size="sm" className={headerButton} onClick={() => setSettingsOpen(true)}>
-              <BellRing className="ms-1 h-4 w-4" />
-              <span className="hidden sm:inline">تنبيهات الأذان</span>
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <SectionNav />
-
+    <SiteShell
+      reminders={false}
+      actions={
+        <Button variant="outline" size="sm" className={headerButton} onClick={() => setSettingsOpen(true)}>
+          <BellRing className="ms-1 h-4 w-4" />
+          <span className="hidden sm:inline">تنبيهات الأذان</span>
+        </Button>
+      }
+    >
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:px-8">
         {/* Next prayer */}
         <section className="rounded-lg border border-[var(--s-border)] bg-[var(--s-surface)] p-6 text-center">
@@ -429,13 +403,6 @@ export default function PrayerTimes() {
         </section>
       </main>
 
-      <footer className="flex items-center justify-center gap-4 border-t border-[var(--s-border)] py-6 text-sm text-[var(--s-faint)]">
-        <span>مَلاذ</span>
-        <Link href="/privacy" className="hover:text-[var(--s-fg)]">
-          سياسة الخصوصية
-        </Link>
-      </footer>
-
       {clockOpen && <ClockMode now={now} show={show} onClose={() => setClockOpen(false)} />}
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
@@ -535,6 +502,6 @@ export default function PrayerTimes() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </SiteShell>
   );
 }

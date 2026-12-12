@@ -193,6 +193,11 @@
   --s-chip-bg: #eaf2ee;
   --s-chip-fg: #2f6657;
   --s-done-bg: #e5f0ea;
+  --s-accent: #b8893a;
+  --s-accent-text: #8a6320;
+  --s-hero-accent: #f1cf86;
+  --s-hero-from: #0d554d;
+  --s-hero-to: #08302c;
 }
 .site[data-theme="dark"] {
   --s-bg: #0d1917;
@@ -209,4 +214,23 @@
   --s-chip-bg: #1a3731;
   --s-chip-fg: #a9d3c6;
   --s-done-bg: #1b3b33;
+  --s-accent: #d9ad5c;
+  --s-accent-text: #e6c47f;
+  --s-hero-accent: #f1cf86;
+  --s-hero-from: #0f4a43;
+  --s-hero-to: #061c19;
+}
+
+/* Hero band with a subtle eight-point-star pattern. */
+.site-hero {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='1.2'%3E%3Crect x='20' y='20' width='32' height='32'/%3E%3Crect x='20' y='20' width='32' height='32' transform='rotate(45 36 36)'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(135deg, var(--s-hero-from), var(--s-hero-to));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

@@ -1,157 +1,68 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
-import { toast } from "sonner";
+import { Link, Redirect } from "wouter";
+import { ArrowLeft, BookOpen, Clock, MoonStar, ScrollText } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import SectionNav from "@/components/SectionNav";
-import { useSiteTheme } from "@/hooks/useSiteTheme";
-import { useInstallPrompt } from "@/lib/install";
-import {
-  DEFAULT_AZKAR,
-  EMPTY_AZKAR,
-  isIos,
-  isStandalone,
-  pushSupported,
-  useReminders,
-  type AzkarReminders,
-} from "@/hooks/useReminders";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Bell,
-  BellRing,
-  BookOpen,
-  Check,
-  Copy,
-  Download,
-  Loader2,
-  Moon,
-  RotateCcw,
-  Search,
-  Share2,
-  Sun,
-  Type,
-} from "lucide-react";
+import SiteShell from "@/components/SiteShell";
+import CategoryCard from "@/components/CategoryCard";
+import CategoryIcon from "@/components/CategoryIcon";
+import HadithCard from "@/components/HadithCard";
+import Contributors from "@/components/Contributors";
+import { categoryMeta, suggestedCategory } from "@/data/categories";
+import { hadithOfTheDay } from "@/data/hadith";
+import { doneCount, groupByCategory, today, useAzkar, useAzkarProgress } from "@/lib/azkarStore";
 
-const categoryLabels: Record<string, string> = {
-  all: "الكل",
-  morning: "أذكار الصباح",
-  evening: "أذكار المساء",
-  sleep: "أذكار النوم",
-  wakeup: "الاستيقاظ",
-  prayer: "بعد الصلاة",
-  inprayer: "أذكار الصلاة",
-  adhan: "الأذان",
-  mosque: "المسجد",
-  wudu: "الوضوء",
-  toilet: "الخلاء",
-  home: "المنزل",
-  clothing: "اللباس",
-  food: "الطعام والصيام",
-  travel: "السفر والحج",
-  distress: "الهم والكرب",
-  illness: "المرض والرقية",
-  istikhara: "الاستخارة",
-  funeral: "الجنائز والعزاء",
-  social: "السلام والمجالس",
-  weather: "الريح والمطر",
-  general: "أذكار متنوعة",
-  quran: "أدعية من القرآن",
-};
+const FEATURED = ["morning", "evening", "sleep", "prayer", "wakeup", "distress", "travel", "quran"];
 
-const FONT_STEPS = ["text-lg leading-9", "text-xl leading-10", "text-2xl leading-[3rem]"];
+function greeting(date: Date) {
+  const hour = date.getHours();
+  if (hour >= 4 && hour < 12) return "صباح الخير";
+  if (hour >= 12 && hour < 17) return "طاب يومك";
+  if (hour >= 17 && hour < 21) return "مساء الخير";
+  return "ليلة طيبة";
+}
 
-const REMINDER_LABELS: { key: keyof AzkarReminders; label: string }[] = [
-  { key: "morning", label: "أذكار الصباح" },
-  { key: "evening", label: "أذكار المساء" },
-  { key: "sleep", label: "أذكار النوم" },
-];
-
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-
-function readJson<T>(key: string, fallback: T): T {
+function dateLabel(date: Date) {
   try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
+    return new Intl.DateTimeFormat("ar-IQ", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
   } catch {
-    return fallback;
+    return "";
   }
 }
 
-function writeJson(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* storage unavailable (private mode / full): ignore */
-  }
-}
-
-/** Today's progress; progress from previous days is discarded. */
-function loadProgress(): Record<number, number> {
-  try {
-    const current = `malath:progress:${today()}`;
-    const stale: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key?.startsWith("malath:progress:") && key !== current) stale.push(key);
-    }
-    stale.forEach(key => localStorage.removeItem(key));
-    return readJson<Record<number, number>>(current, {});
-  } catch {
-    return {};
-  }
+function SectionTitle({ title, href, linkLabel }: { title: string; href?: string; linkLabel?: string }) {
+  return (
+    <div className="mb-5 flex items-center justify-between gap-3">
+      <h2 className="flex items-center gap-3 text-xl font-extrabold text-[var(--s-primary)] md:text-2xl">
+        <span className="h-6 w-1.5 rounded-full bg-[var(--s-accent)]" />
+        {title}
+      </h2>
+      {href && (
+        <Link href={href} className="flex items-center gap-1 text-sm font-semibold text-[var(--s-primary)] hover:underline">
+          {linkLabel} <ArrowLeft className="h-4 w-4" />
+        </Link>
+      )}
+    </div>
+  );
 }
 
 export default function Home() {
-  const [category, setCategory] = useState(() => {
-    const requested = new URLSearchParams(window.location.search).get("c");
-    return requested && requested in categoryLabels ? requested : "all";
-  });
-  const [search, setSearch] = useState("");
-  const [completed, setCompleted] = useState<Record<number, number>>(loadProgress);
-  const { theme, toggleTheme } = useSiteTheme();
-  const [fontStep, setFontStep] = useState(() => {
-    const stored = Number(localStorage.getItem("malath:font"));
-    return stored >= 0 && stored < FONT_STEPS.length ? stored : 1;
-  });
-  const installer = useInstallPrompt();
-  const [remindersOpen, setRemindersOpen] = useState(false);
-  const reminderState = useReminders(remindersOpen);
-  const [reminders, setReminders] = useState<AzkarReminders>(DEFAULT_AZKAR);
-  const azkarActive = Object.values(reminderState.stored.azkar).some(Boolean);
+  // Old links such as /?c=morning (notifications, bookmarks) open the matching category.
+  const legacy = new URLSearchParams(window.location.search).get("c");
 
-  const azkarQuery = trpc.azkar.list.useQuery(undefined, {
-    staleTime: 5 * 60_000,
-    refetchOnWindowFocus: false,
-  });
+  const { azkar } = useAzkar();
+  const { completed } = useAzkarProgress();
   const usageMutation = trpc.usage.log.useMutation();
-  const azkar = azkarQuery.data ?? [];
-
-  useEffect(() => {
-    localStorage.setItem("malath:font", String(fontStep));
-  }, [fontStep]);
-
-  useEffect(() => {
-    writeJson(`malath:progress:${today()}`, completed);
-  }, [completed]);
+  const [now] = useState(() => new Date());
 
   // One anonymous visit count per device per day.
   useEffect(() => {
-    if (localStorage.getItem("malath:visit") !== today()) {
-      localStorage.setItem("malath:visit", today());
-      usageMutation.mutate({ action: "visit" });
+    try {
+      if (localStorage.getItem("malath:visit") !== today()) {
+        localStorage.setItem("malath:visit", today());
+        usageMutation.mutate({ action: "visit" });
+      }
+    } catch {
+      /* storage unavailable */
     }
     const onInstalled = () => usageMutation.mutate({ action: "install" });
     window.addEventListener("appinstalled", onInstalled);
@@ -159,346 +70,114 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // When the dialog opens, show the saved times (or the defaults when none are saved).
   useEffect(() => {
-    if (!remindersOpen) return;
-    const saved = reminderState.stored.azkar;
-    setReminders(Object.values(saved).some(Boolean) ? saved : DEFAULT_AZKAR);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remindersOpen]);
+    document.title = "مَلاذ — الأذكار اليومية";
+  }, []);
 
-  const categories = useMemo(() => {
-    const available = Array.from(new Set(azkar.map(item => item.category)));
-    return ["all", ...available.filter(item => item !== "all")];
-  }, [azkar]);
+  const grouped = useMemo(() => groupByCategory(azkar), [azkar]);
+  const suggested = categoryMeta(suggestedCategory(now));
+  const hadith = useMemo(() => hadithOfTheDay(now), [now]);
+  const featured = FEATURED.filter(key => grouped.has(key) || azkar.length === 0).map(key => categoryMeta(key));
 
-  const filteredAzkar = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return azkar.filter(item => {
-      const matchesCategory = category === "all" || item.category === category;
-      const matchesSearch =
-        !term ||
-        `${item.title} ${item.content} ${item.arabicCategory}`.toLowerCase().includes(term);
-      return matchesCategory && matchesSearch;
-    });
-  }, [azkar, category, search]);
+  if (legacy && /^[a-z]+$/.test(legacy)) return <Redirect to={`/azkar/${legacy}`} replace />;
 
-  const markProgress = (id: number, repetitions: number) =>
-    setCompleted(current => ({
-      ...current,
-      [id]: Math.min((current[id] ?? 0) + 1, repetitions),
-    }));
-
-  const shareText = (item: (typeof azkar)[number]) =>
-    `${item.title}\n\n${item.content}${item.source ? `\n\n${item.source}` : ""}\n\nمَلاذ`;
-
-  const copyItem = async (item: (typeof azkar)[number]) => {
-    try {
-      await navigator.clipboard.writeText(shareText(item));
-      toast.success("تم النسخ");
-    } catch {
-      toast.error("تعذّر النسخ");
-    }
-  };
-
-  const shareItem = async (item: (typeof azkar)[number]) => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: item.title, text: shareText(item) });
-      } catch {
-        /* cancelled by the user */
-      }
-    } else {
-      copyItem(item);
-    }
-  };
-
-  const explain = (result: string) => {
-    if (result === "denied") toast.error("لم يُسمح بالإشعارات من إعدادات المتصفح");
-    else if (result === "no-worker") toast.error("التذكيرات تعمل في النسخة المنشورة من الموقع فقط");
-    else toast.error("تعذّر حفظ التذكيرات");
-  };
-
-  const enableReminders = async () => {
-    const result = await reminderState.apply({ azkar: reminders });
-    if (result === "ok") {
-      toast.success("تم حفظ التذكيرات");
-      setRemindersOpen(false);
-    } else explain(result);
-  };
-
-  const disableReminders = async () => {
-    const result = await reminderState.apply({ azkar: EMPTY_AZKAR });
-    if (result === "ok") {
-      toast.success("تم إيقاف تذكيرات الأذكار");
-      setRemindersOpen(false);
-    } else explain(result);
-  };
-
-  const headerButton =
-    "border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white";
+  const suggestedItems = grouped.get(suggested.key) ?? [];
 
   return (
-    <div
-      dir="rtl"
-      data-theme={theme}
-      className="site min-h-screen bg-[var(--s-bg)] text-[var(--s-fg)]"
-    >
-      <header className="border-b border-black/20 bg-[var(--s-header)] text-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 md:px-8">
+    <SiteShell>
+      <section className="site-hero relative overflow-hidden text-white">
+        <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-12 md:px-8 md:py-16 lg:grid-cols-[1.3fr_1fr] lg:items-center">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">مَلاذ</h1>
-            <p className="text-sm text-white/70">الأذكار اليومية</p>
+            <p className="text-sm font-semibold text-[var(--s-hero-accent)]">{dateLabel(now)}</p>
+            <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight md:text-5xl">
+              {greeting(now)}،
+              <br />
+              اجعل ذكر الله رفيق يومك
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-8 text-white/80">
+              أذكار الصباح والمساء والنوم وغيرها، وأحاديث نبوية صحيحة من الكتب التسعة، ومواقيت الصلاة مع تنبيهات
+              الأذان، في مكان واحد.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/azkar"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--s-hero-accent)] px-6 py-3 text-sm font-extrabold text-[#0a2a26] shadow-lg shadow-black/20 transition hover:brightness-110"
+              >
+                <BookOpen className="h-4 w-4" /> تصفح الأذكار
+              </Link>
+              <Link
+                href="/hadith"
+                className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/20"
+              >
+                <ScrollText className="h-4 w-4" /> الحديث الشريف
+              </Link>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            {installer.available && (
-              <Button variant="outline" size="sm" onClick={installer.install} className={headerButton}>
-                <Download className="ms-1 h-4 w-4" />
-                <span className="hidden sm:inline">تثبيت</span>
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              size="icon"
-              className={headerButton}
-              onClick={() => setFontStep(step => (step + 1) % FONT_STEPS.length)}
-              aria-label="حجم الخط"
-            >
-              <Type className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className={headerButton}
-              onClick={toggleTheme}
-              aria-label="الوضع الليلي"
-            >
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setRemindersOpen(true)}
-              className={headerButton}
-            >
-              {azkarActive ? <BellRing className="ms-1 h-4 w-4" /> : <Bell className="ms-1 h-4 w-4" />}
-              <span className="hidden sm:inline">التذكيرات</span>
-            </Button>
-          </div>
+
+          <Link
+            href={`/azkar/${suggested.key}`}
+            className="group rounded-3xl border border-white/20 bg-white/10 p-6 backdrop-blur transition hover:bg-white/15"
+          >
+            <p className="flex items-center gap-2 text-xs font-bold text-[var(--s-hero-accent)]">
+              <Clock className="h-4 w-4" /> مناسب لهذا الوقت
+            </p>
+            <div className="mt-4 flex items-center gap-4">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15">
+                <CategoryIcon name={suggested.icon} className="h-7 w-7" />
+              </span>
+              <div>
+                <h2 className="text-2xl font-extrabold">{suggested.label}</h2>
+                <p className="mt-1 text-sm text-white/75">{suggested.description}</p>
+              </div>
+            </div>
+            <p className="mt-5 flex items-center justify-between text-sm font-bold">
+              <span>
+                {suggestedItems.length > 0
+                  ? `${doneCount(suggestedItems, completed)} من ${suggestedItems.length} مكتمل`
+                  : "ابدأ الآن"}
+              </span>
+              <ArrowLeft className="h-5 w-5 transition group-hover:-translate-x-1" />
+            </p>
+          </Link>
         </div>
-      </header>
+      </section>
 
-      <SectionNav />
+      <main className="mx-auto max-w-6xl space-y-14 px-4 py-10 md:px-8 md:py-14">
+        <section aria-label="حديث اليوم">
+          <SectionTitle title="حديث اليوم" href="/hadith" linkLabel="البحث في الأحاديث" />
+          <HadithCard hadith={hadith} featured />
+        </section>
 
-      <main className="mx-auto max-w-5xl px-4 py-8 md:px-8 md:py-10">
-        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <h2 className="text-2xl font-bold text-[var(--s-primary)]">الأذكار</h2>
-          <div className="relative w-full md:max-w-xs">
-            <Search className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-[var(--s-faint)]" />
-            <input
-              value={search}
-              onChange={event => setSearch(event.target.value)}
-              placeholder="بحث"
-              aria-label="بحث في الأذكار"
-              className="h-10 w-full rounded-md border border-[var(--s-input)] bg-[var(--s-surface)] pe-10 ps-4 text-sm text-[var(--s-fg)] outline-none transition focus:border-[var(--s-primary)] focus:ring-2 focus:ring-[var(--s-primary)]/20"
-            />
-          </div>
-        </div>
-
-        <div className="mb-6 flex gap-2 overflow-x-auto border-b border-[var(--s-border)] pb-4">
-          {categories.map(item => (
-            <button
-              key={item}
-              onClick={() => setCategory(item)}
-              className={`whitespace-nowrap rounded-md px-4 py-2 text-sm transition ${
-                category === item
-                  ? "bg-[var(--s-primary)] text-white"
-                  : "border border-[var(--s-input)] bg-[var(--s-surface)] text-[var(--s-muted)] hover:border-[var(--s-primary)]"
-              }`}
-            >
-              {categoryLabels[item] ?? item}
-            </button>
-          ))}
-          {Object.keys(completed).length > 0 && (
-            <button
-              onClick={() => setCompleted({})}
-              className="ms-auto flex items-center gap-1 whitespace-nowrap px-2 text-sm text-[var(--s-muted)] hover:text-[var(--s-fg)]"
-            >
-              <RotateCcw className="h-3.5 w-3.5" /> إعادة العدّاد
-            </button>
-          )}
-        </div>
-
-        {azkarQuery.isLoading ? (
-          <div className="flex min-h-48 items-center justify-center">
-            <Loader2 className="h-7 w-7 animate-spin text-[var(--s-primary)]" />
-          </div>
-        ) : filteredAzkar.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-[var(--s-input)] bg-[var(--s-surface)] p-12 text-center">
-            <BookOpen className="mx-auto mb-3 h-9 w-9 text-[var(--s-faint)]" />
-            <p className="font-semibold">لا توجد أذكار مطابقة</p>
-          </div>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {filteredAzkar.map(item => {
-              const count = completed[item.id] ?? 0;
-              const repetitions = item.repetitions ?? 1;
-              const done = count >= repetitions;
-              return (
-                <Card
-                  key={item.id}
-                  className="gap-4 overflow-hidden rounded-lg border-[var(--s-border)] bg-[var(--s-surface)] text-[var(--s-fg)] shadow-none"
-                >
-                  <CardHeader className="pb-0">
-                    <Badge
-                      variant="secondary"
-                      className="w-fit bg-[var(--s-chip-bg)] text-[var(--s-chip-fg)]"
-                    >
-                      {item.arabicCategory || categoryLabels[item.category] || "ذكر"}
-                    </Badge>
-                    <h3 className="pt-2 text-lg font-bold">{item.title}</h3>
-                  </CardHeader>
-                  <CardContent>
-                    <p
-                      className={`whitespace-pre-line text-[var(--s-text)] ${FONT_STEPS[fontStep]}`}
-                      style={{ fontFamily: "Amiri, serif" }}
-                    >
-                      {item.content}
-                    </p>
-                    {item.source && (
-                      <p className="mt-3 text-xs text-[var(--s-faint)]">المصدر: {item.source}</p>
-                    )}
-                  </CardContent>
-                  <CardFooter className="flex items-center justify-between gap-2 border-t border-[var(--s-border)] pt-4">
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-[var(--s-muted)]"
-                        onClick={() => copyItem(item)}
-                        aria-label="نسخ"
-                      >
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-[var(--s-muted)]"
-                        onClick={() => shareItem(item)}
-                        aria-label="مشاركة"
-                      >
-                        <Share2 className="h-4 w-4" />
-                      </Button>
-                      <span className="ms-2 text-sm text-[var(--s-muted)]">
-                        {count} / {repetitions}
-                      </span>
-                    </div>
-                    <Button
-                      size="sm"
-                      onClick={() => markProgress(item.id, repetitions)}
-                      disabled={done}
-                      className={
-                        done
-                          ? "bg-[var(--s-done-bg)] text-[var(--s-chip-fg)]"
-                          : "bg-[var(--s-primary)] text-white hover:bg-[var(--s-primary-hover)]"
-                      }
-                    >
-                      {done && <Check className="ms-1 h-4 w-4" />}
-                      {done ? "اكتمل" : "تسجيل"}
-                    </Button>
-                  </CardFooter>
-                </Card>
-              );
+        <section aria-label="أقسام الأذكار">
+          <SectionTitle title="أقسام الأذكار" href="/azkar" linkLabel="عرض جميع الأقسام" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {featured.map(meta => {
+              const list = grouped.get(meta.key) ?? [];
+              return <CategoryCard key={meta.key} meta={meta} total={list.length} done={doneCount(list, completed)} />;
             })}
           </div>
-        )}
-      </main>
+        </section>
 
-      <footer className="flex items-center justify-center gap-4 border-t border-[var(--s-border)] py-6 text-sm text-[var(--s-faint)]">
-        <span>مَلاذ</span>
-        <Link href="/privacy" className="hover:text-[var(--s-fg)]">
-          سياسة الخصوصية
+        <Link
+          href="/prayer"
+          className="group flex items-center justify-between gap-4 rounded-3xl border border-[var(--s-border)] bg-[var(--s-surface)] p-6 transition hover:border-[var(--s-primary)]/50 hover:shadow-lg hover:shadow-black/5 md:p-8"
+        >
+          <div className="flex items-center gap-5">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--s-chip-bg)] text-[var(--s-primary)]">
+              <MoonStar className="h-7 w-7" />
+            </span>
+            <div>
+              <h2 className="text-xl font-extrabold">مواقيت الصلاة</h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--s-muted)]">
+                أوقات الصلوات وتنبيهات الأذان والعدّ التنازلي للصلاة القادمة.
+              </p>
+            </div>
+          </div>
+          <ArrowLeft className="h-6 w-6 shrink-0 text-[var(--s-faint)] transition group-hover:-translate-x-1 group-hover:text-[var(--s-primary)]" />
         </Link>
-      </footer>
 
-      <Dialog open={remindersOpen} onOpenChange={setRemindersOpen}>
-        <DialogContent dir="rtl" className="sm:max-w-md">
-          <DialogHeader className="text-right">
-            <DialogTitle>التذكيرات</DialogTitle>
-            <DialogDescription>
-              اختر الأوقات التي تريد أن يصلك فيها تذكير بالأذكار.
-            </DialogDescription>
-          </DialogHeader>
-
-          {!pushSupported() ? (
-            <p className="text-sm text-muted-foreground">
-              هذا المتصفح لا يدعم التذكيرات. جرّب Chrome أو Edge أو Firefox أو Safari الحديث.
-            </p>
-          ) : reminderState.configLoading ? (
-            <div className="flex justify-center py-6">
-              <Loader2 className="h-6 w-6 animate-spin" />
-            </div>
-          ) : !reminderState.publicKey ? (
-            <p className="text-sm text-muted-foreground">التذكيرات غير متاحة حاليًا.</p>
-          ) : (
-            <div className="space-y-4">
-              {isIos() && !isStandalone() && (
-                <p className="rounded-md bg-muted p-3 text-sm">
-                  على iPhone وiPad: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتح مَلاذ من
-                  الأيقونة، ثم فعّل التذكيرات.
-                </p>
-              )}
-              {REMINDER_LABELS.map(({ key, label }) => (
-                <div key={key} className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <Switch
-                      checked={reminders[key] !== null}
-                      onCheckedChange={checked =>
-                        setReminders(current => ({
-                          ...current,
-                          [key]: checked ? DEFAULT_AZKAR[key] : null,
-                        }))
-                      }
-                    />
-                    <span className="text-sm font-medium">{label}</span>
-                  </div>
-                  <Input
-                    type="time"
-                    dir="ltr"
-                    className="w-32"
-                    disabled={reminders[key] === null}
-                    value={reminders[key] ?? ""}
-                    onChange={event =>
-                      setReminders(current => ({ ...current, [key]: event.target.value || null }))
-                    }
-                  />
-                </div>
-              ))}
-              <div className="flex gap-2 pt-2">
-                <Button className="flex-1" onClick={enableReminders} disabled={reminderState.saving}>
-                  {reminderState.saving && <Loader2 className="ms-2 h-4 w-4 animate-spin" />}
-                  {azkarActive ? "حفظ التغييرات" : "تفعيل التذكيرات"}
-                </Button>
-                {azkarActive && (
-                  <Button variant="outline" onClick={disableReminders} disabled={reminderState.saving}>
-                    إيقاف
-                  </Button>
-                )}
-              </div>
-              <p className="text-xs">
-                لتنبيهات الأذان وأوقات الصلاة افتح قسم{" "}
-                <Link href="/prayer" className="underline" onClick={() => setRemindersOpen(false)}>
-                  مواقيت الصلاة
-                </Link>
-                .
-              </p>
-              <p className="text-xs text-muted-foreground">
-                لا يلزم إنشاء حساب. يُحفظ فقط عنوان الإشعارات في متصفحك والمنطقة الزمنية وأوقاتك المختارة.
-              </p>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-    </div>
+        <Contributors />
+      </main>
+    </SiteShell>
   );
 }

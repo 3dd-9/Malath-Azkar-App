@@ -1,5 +1,5 @@
 /* مَلاذ — service worker: offline support + Web Push reminders */
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL_CACHE = `malath-shell-${VERSION}`;
 const DATA_CACHE = `malath-data-${VERSION}`;
 const PREFS_CACHE = "malath-prefs"; // written by the page, read here on push
@@ -104,9 +104,9 @@ self.addEventListener("fetch", event => {
 });
 
 const AZKAR_MESSAGES = {
-  morning: { title: "أذكار الصباح", body: "حان وقت أذكار الصباح.", url: "/?c=morning" },
-  evening: { title: "أذكار المساء", body: "حان وقت أذكار المساء.", url: "/?c=evening" },
-  sleep: { title: "أذكار النوم", body: "حان وقت أذكار النوم.", url: "/?c=sleep" },
+  morning: { title: "أذكار الصباح", body: "حان وقت أذكار الصباح.", url: "/azkar/morning" },
+  evening: { title: "أذكار المساء", body: "حان وقت أذكار المساء.", url: "/azkar/evening" },
+  sleep: { title: "أذكار النوم", body: "حان وقت أذكار النوم.", url: "/azkar/sleep" },
 };
 
 const PRAYER_TITLES = {
