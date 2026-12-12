@@ -32,8 +32,9 @@ Compatibility flag: nodejs_compat
 
 - `CLOUDFLARE_ACCOUNT_ID`: معرّف حساب Cloudflare.
 - `CLOUDFLARE_API_TOKEN`: رمز API بصلاحية تعديل Worker وإعداد Cron في الحساب.
+- `ADMIN_STATS_PASSWORD`: كلمة مرور قوية وفريدة لصفحة الإحصاءات، تُمرّر إلى Worker كـSecret binding عند النشر.
 
-لا تضع هذه القيم في Git أو ملفات المشروع. بعد تغيير ملفات `server/` أو سكربتات البناء والنشر، ادفع التغيير إلى `cloudflare-pages` وتحقق من نجاح workflow باسم **Deploy malath-website Worker**.
+لا تضع هذه القيم في Git أو ملفات المشروع. لا يطبع سكربت النشر كلمة المرور؛ إذا لم يكن GitHub Actions secret متاحًا، يتوقف قبل رفع Worker. بعد تغيير ملفات `server/` أو سكربتات البناء والنشر، ادفع التغيير إلى `cloudflare-pages` وتحقق من نجاح workflow باسم **Deploy malath-website Worker**.
 
 إعدادات Worker:
 
@@ -52,21 +53,9 @@ Cron: * * * * *
 
 ## أسرار Worker
 
-أضف `ADMIN_STATS_PASSWORD` بنفسك كـ **Secret** من Cloudflare Dashboard:
+احفظ `ADMIN_STATS_PASSWORD` كـ **GitHub Actions secret** للمستودع، كما في إعدادات GitHub أعلاه. عند كل نشر Worker يربطه سكربت النشر مباشرةً كـ`secret_text`؛ لا يلزم تضمين القيمة في `wrangler.toml` أو في ملفات المشروع.
 
-1. افتح **Workers & Pages → malath-website → Settings → Variables and Secrets**.
-2. أضف Secret باسم `ADMIN_STATS_PASSWORD` واختر كلمة مرور قوية وفريدة.
-3. لا ترسلها في المحادثة ولا تحفظها في Git أو في متغير يبدأ بـ `VITE_`.
-
-يمكن إضافة السر عبر Cloudflare API باستخدام:
-
-```text
-PUT /accounts/{account_id}/workers/scripts/malath-website/secrets
-Content-Type: application/json
-Body: {"name":"ADMIN_STATS_PASSWORD","type":"secret_text","text":"<value>"}
-```
-
-استخدم رمز API بصلاحية تعديل Worker، ومرّر قيمة السر بطريقة آمنة من مدير أسرار. لا تكتب القيمة في ملف أو سجل أو أمر محفوظ.
+لا ترسل كلمة المرور في المحادثة ولا تحفظها في Git أو في متغير يبدأ بـ `VITE_`. لا تستخدم قيمة سر فارغة؛ عند غياب السر يفشل النشر قبل تغيير Worker.
 
 عند غياب `ADMIN_STATS_PASSWORD`، تظل المصادقة مغلقة ويرجع تسجيل الدخول `503`. لا تظهر صفحة الإحصاءات في تنقل الزوار، وواجهة بيانات الإحصاءات تتطلب جلسة مصادقًا عليها.
 

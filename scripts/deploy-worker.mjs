@@ -2,10 +2,12 @@ import { readFile } from "node:fs/promises";
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
 const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+const adminStatsPassword = process.env.ADMIN_STATS_PASSWORD;
 const scriptName = "malath-website";
 
 if (!accountId) throw new Error("Missing CLOUDFLARE_ACCOUNT_ID");
 if (!apiToken) throw new Error("Missing CLOUDFLARE_API_TOKEN");
+if (!adminStatsPassword) throw new Error("Missing ADMIN_STATS_PASSWORD GitHub Actions secret");
 
 const workerCode = await readFile("dist/worker.js");
 const metadata = {
@@ -15,6 +17,7 @@ const metadata = {
   usage_model: "standard",
   bindings: [
     { type: "d1", name: "DB", id: "7fae29ec-1795-4431-a3b7-a8f347e656c9" },
+    { type: "secret_text", name: "ADMIN_STATS_PASSWORD", text: adminStatsPassword },
     { type: "plain_text", name: "NODE_ENV", text: "production" },
   ],
 };
