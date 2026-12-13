@@ -46,18 +46,27 @@ export default function Hadith() {
     document.title = "الحديث الشريف — مَلاذ";
   }, []);
 
-  const load = () => {
-    setFailed(false);
-    loadCorpus().then(setCorpus).catch(() => setFailed(true));
-  };
-  useEffect(load, []);
-
   const deferredQuery = useDeferredValue(query);
   useEffect(() => setVisible(PAGE_SIZE), [deferredQuery, book, kitab]);
   useEffect(() => setKitab("all"), [book]);
 
   const daily = useMemo(() => hadithOfTheDay(), []);
   const filtering = deferredQuery.trim() !== "" || book !== "all" || kitab !== "all";
+  useEffect(() => {
+    if (!filtering || corpus || failed) return;
+    let active = true;
+    loadCorpus()
+      .then(data => {
+        if (active) setCorpus(data);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [filtering, corpus, failed]);
+
   const results = useMemo(
     () => (corpus && filtering ? searchHadith(corpus, { query: deferredQuery, book, kitab }) : []),
     [corpus, filtering, deferredQuery, book, kitab]
@@ -121,19 +130,7 @@ export default function Hadith() {
             </div>
           )}
 
-          {failed ? (
-            <div className="rounded-2xl border border-dashed border-[var(--s-input)] bg-[var(--s-surface)] p-10 text-center">
-              <p className="font-semibold">تعذّر تحميل الأحاديث</p>
-              <Button variant="outline" className="mt-4" onClick={load}>
-                إعادة المحاولة
-              </Button>
-            </div>
-          ) : !corpus ? (
-            <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-[var(--s-muted)]">
-              <Loader2 className="h-7 w-7 animate-spin text-[var(--s-primary)]" />
-              <p className="text-sm">جارٍ تحميل الأحاديث…</p>
-            </div>
-          ) : !filtering ? (
+          {!filtering ? (
             <>
               <Title count={FEATURED.length}>أحاديث مختارة</Title>
               <div className="grid gap-4 lg:grid-cols-2">
@@ -153,9 +150,21 @@ export default function Hadith() {
                 </div>
               )}
               <p className="mt-6 text-center text-sm text-[var(--s-muted)]">
-                للوصول إلى بقية الأحاديث ({corpus.total.toLocaleString("ar-IQ")} حديثًا) استعمل البحث أو اختر كتابًا.
+                للوصول إلى بقية الأحاديث ({FEATURED.length.toLocaleString("ar-IQ")} مختارات، وأكثر من 12 ألف حديث عبر البحث) استعمل البحث أو اختر كتابًا.
               </p>
             </>
+          ) : failed ? (
+            <div className="rounded-2xl border border-dashed border-[var(--s-input)] bg-[var(--s-surface)] p-10 text-center">
+              <p className="font-semibold">تعذّر تحميل الأحاديث</p>
+              <Button variant="outline" className="mt-4" onClick={() => setFailed(false)}>
+                إعادة المحاولة
+              </Button>
+            </div>
+          ) : !corpus ? (
+            <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-[var(--s-muted)]">
+              <Loader2 className="h-7 w-7 animate-spin text-[var(--s-primary)]" />
+              <p className="text-sm">جارٍ تحميل قاعدة الأحاديث للبحث…</p>
+            </div>
           ) : (
             <div aria-live="polite">
               <Title count={results.length}>نتائج البحث</Title>
