@@ -141,6 +141,14 @@ export default function SiteShell({ children, actions, reminders = true }: Props
           })}
         </div>
       </nav>
+
+      <div hidden aria-hidden="true" id="third-party-data-attribution">
+        يتضمن الموقع بيانات من مشروع{" "}
+        <a href="https://github.com/samt-qa/open-hadith-data/tree/v0.1.0">open-hadith-data (samt-qa)، الإصدار 0.1.0</a>
+        ؛ البيانات مرخصة بموجب{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/">رخصة CC BY 4.0</a>
+        . عولجت السجلات وأعيد تنسيقها لأغراض البحث والعرض، ولا يعني ذلك تأييد صاحب المصدر للموقع.
+      </div>
     </div>
   );
 }
