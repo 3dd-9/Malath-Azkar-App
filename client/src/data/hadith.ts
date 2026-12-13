@@ -1,11 +1,11 @@
 /**
- * مجموعة منتقاة من الأحاديث الصحيحة، محصورة في الكتب التسعة التالية فقط:
- * صحيح البخاري، صحيح مسلم، سنن أبي داود، سنن الترمذي، سنن النسائي،
- * سنن ابن ماجه، موطأ مالك، سنن الدارمي، مسند أحمد.
- *
- * ملاحظة: النصوص من غير تشكيل ليستقيم البحث بالكلمات المفتاحية. ويُوصى بمراجعة
- * النصوص وأرقامها مع النسخ المطبوعة قبل الإطلاق (انظر docs/HADITH_REVIEW.md).
+ * الأحاديث مأخوذة من قاعدة open-hadith-data (CC BY 4.0، ونصوص الأحاديث ملك عام):
+ *  - صحيح البخاري وصحيح مسلم كاملَين (المرفوع منهما)، يُحمَّلان عند فتح صفحة الحديث.
+ *  - مجموعة منتقاة (hadith-featured.json) بُنيت من نصوص وإحالات طابقتها أداة آليًا مع القاعدة؛
+ *    هذا لا يمثل تخريجًا علميًا مستقلًا أو حكمًا بصحة كل رواية. تُستعمل لحديث اليوم.
+ * انظر scripts/build-hadith-data.py وdocs/HADITH_REVIEW.md.
  */
+import featuredRaw from "./hadith-featured.json";
 
 export type BookKey =
   | "bukhari"
@@ -32,417 +32,45 @@ export const BOOKS: { key: BookKey; label: string }[] = [
 
 export const BOOK_LABEL = Object.fromEntries(BOOKS.map(b => [b.key, b.label])) as Record<BookKey, string>;
 
-export type HadithSource = { book: BookKey; number?: number };
+export type HadithSource = { book: BookKey; number?: string };
 
 export type Hadith = {
+  key: string;
+  text: string;
+  /** اسم الراوي (الصحابي) بصيغة الترضي، إن كان معلومًا. */
+  narrator?: string;
+  sources: HadithSource[];
+  topics: string[];
+  kitab?: string;
+  bab?: string;
+};
+
+type FeaturedRaw = {
   id: number;
   text: string;
   narrator: string;
-  sources: HadithSource[];
   topics: string[];
-  /** كلمات مفتاحية إضافية تُستعمل في البحث فقط. */
-  tags?: string;
+  sources: { book: string; number: string }[];
 };
 
-type Raw = [string, string, HadithSource[], string[], string?];
-const b = (number: number): HadithSource => ({ book: "bukhari", number });
-const m = (number: number): HadithSource => ({ book: "muslim", number });
-
-const RAW: Raw[] = [
-  [
-    "إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى، فمن كانت هجرته إلى دنيا يصيبها أو إلى امرأة ينكحها فهجرته إلى ما هاجر إليه.",
-    "عمر بن الخطاب",
-    [b(1), m(1907)],
-    ["النية", "الإخلاص"],
-    "اخلاص عمل قصد هجرة",
-  ],
-  [
-    "لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه.",
-    "أنس بن مالك",
-    [b(13), m(45)],
-    ["الأخوة", "الإيمان"],
-    "حب محبة اخ ايمان",
-  ],
-  [
-    "من كان يؤمن بالله واليوم الآخر فليقل خيرا أو ليصمت، ومن كان يؤمن بالله واليوم الآخر فليكرم جاره، ومن كان يؤمن بالله واليوم الآخر فليكرم ضيفه.",
-    "أبو هريرة",
-    [b(6018), m(47)],
-    ["الأخلاق", "الجار", "الضيف"],
-    "لسان كلام صمت جار ضيافة اكرام",
-  ],
-  [
-    "المسلم من سلم المسلمون من لسانه ويده، والمهاجر من هجر ما نهى الله عنه.",
-    "عبد الله بن عمرو بن العاص",
-    [b(10)],
-    ["الأخلاق", "الإسلام"],
-    "لسان يد هجرة سلامة",
-  ],
-  [
-    "خيركم من تعلم القرآن وعلمه.",
-    "عثمان بن عفان",
-    [b(5027), { book: "darimi" }],
-    ["القرآن", "العلم"],
-    "تعلم تعليم قران تلاوة",
-  ],
-  [
-    "كلمتان خفيفتان على اللسان، ثقيلتان في الميزان، حبيبتان إلى الرحمن: سبحان الله وبحمده، سبحان الله العظيم.",
-    "أبو هريرة",
-    [b(6406), m(2694)],
-    ["الذكر", "التسبيح"],
-    "تسبيح ذكر ميزان",
-  ],
-  [
-    "ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب.",
-    "أبو هريرة",
-    [b(6114), m(2609)],
-    ["الأخلاق", "الغضب"],
-    "غضب حلم صبر قوة",
-  ],
-  [
-    "بني الإسلام على خمس: شهادة أن لا إله إلا الله وأن محمدا رسول الله، وإقام الصلاة، وإيتاء الزكاة، والحج، وصوم رمضان.",
-    "عبد الله بن عمر",
-    [b(8), m(16)],
-    ["الإسلام", "الأركان"],
-    "اركان الاسلام شهادة صلاة زكاة حج صيام",
-  ],
-  [
-    "الدين النصيحة. قلنا: لمن؟ قال: لله ولكتابه ولرسوله ولأئمة المسلمين وعامتهم.",
-    "تميم الداري",
-    [m(55)],
-    ["الأخلاق", "الدين"],
-    "نصح نصيحة",
-  ],
-  [
-    "أن رجلا قال للنبي ﷺ: أوصني، قال: لا تغضب. فردد مرارا، قال: لا تغضب.",
-    "أبو هريرة",
-    [b(6116)],
-    ["الأخلاق", "الغضب"],
-    "وصية غضب حلم",
-  ],
-  [
-    "يسروا ولا تعسروا، وبشروا ولا تنفروا.",
-    "أنس بن مالك",
-    [b(69), m(1734)],
-    ["الرفق", "الدعوة"],
-    "تيسير تبشير رفق دعوة",
-  ],
-  [
-    "ومن سلك طريقا يلتمس فيه علما سهل الله له به طريقا إلى الجنة.",
-    "أبو هريرة",
-    [m(2699)],
-    ["العلم", "الجنة"],
-    "طلب علم تعلم طريق جنة",
-  ],
-  [
-    "الطهور شطر الإيمان، والحمد لله تملأ الميزان، وسبحان الله والحمد لله تملآن ما بين السماوات والأرض، والصلاة نور، والصدقة برهان، والصبر ضياء، والقرآن حجة لك أو عليك.",
-    "أبو مالك الأشعري",
-    [m(223)],
-    ["الطهارة", "الصلاة", "الصبر", "الصدقة"],
-    "وضوء طهارة حمد صبر قران نور",
-  ],
-  [
-    "الدنيا سجن المؤمن وجنة الكافر.",
-    "أبو هريرة",
-    [m(2956)],
-    ["الزهد", "الدنيا"],
-    "زهد دنيا اخرة",
-  ],
-  [
-    "إذا مات الإنسان انقطع عنه عمله إلا من ثلاثة: إلا من صدقة جارية، أو علم ينتفع به، أو ولد صالح يدعو له.",
-    "أبو هريرة",
-    [m(1631)],
-    ["الصدقة", "العلم", "الآخرة"],
-    "صدقة جارية علم ولد دعاء موت وقف",
-  ],
-  [
-    "نعمتان مغبون فيهما كثير من الناس: الصحة والفراغ.",
-    "عبد الله بن عباس",
-    [b(6412)],
-    ["الوقت", "النعم"],
-    "صحة فراغ وقت غبن نعمة",
-  ],
-  [
-    "أخذ رسول الله ﷺ بمنكبي فقال: كن في الدنيا كأنك غريب أو عابر سبيل.",
-    "عبد الله بن عمر",
-    [b(6416)],
-    ["الزهد", "الدنيا"],
-    "غريب عابر سبيل زهد دنيا",
-  ],
-  [
-    "من صلى البردين دخل الجنة.",
-    "أبو موسى الأشعري",
-    [b(574), m(635)],
-    ["الصلاة", "الجنة"],
-    "فجر عصر صلاة",
-  ],
-  [
-    "الصلوات الخمس، والجمعة إلى الجمعة، ورمضان إلى رمضان، مكفرات ما بينهن إذا اجتنب الكبائر.",
-    "أبو هريرة",
-    [m(233)],
-    ["الصلاة", "الصيام", "المغفرة"],
-    "صلاة جمعة رمضان تكفير ذنوب كبائر",
-  ],
-  [
-    "اتقوا النار ولو بشق تمرة.",
-    "عدي بن حاتم",
-    [b(1417), m(1016)],
-    ["الصدقة"],
-    "صدقة تمرة نار",
-  ],
-  [
-    "ما نقصت صدقة من مال، وما زاد الله عبدا بعفو إلا عزا، وما تواضع أحد لله إلا رفعه الله.",
-    "أبو هريرة",
-    [m(2588)],
-    ["الصدقة", "التواضع", "العفو"],
-    "صدقة عفو تواضع رفعة عز",
-  ],
-  [
-    "من صام رمضان إيمانا واحتسابا غفر له ما تقدم من ذنبه.",
-    "أبو هريرة",
-    [b(38), m(760)],
-    ["الصيام", "المغفرة"],
-    "صوم رمضان مغفرة ذنوب احتساب",
-  ],
-  [
-    "إن الله لا ينظر إلى صوركم وأموالكم، ولكن ينظر إلى قلوبكم وأعمالكم.",
-    "أبو هريرة",
-    [m(2564)],
-    ["القلب", "الإخلاص"],
-    "قلب عمل نظر صور اموال",
-  ],
-  [
-    "ألا وإن في الجسد مضغة، إذا صلحت صلح الجسد كله، وإذا فسدت فسد الجسد كله، ألا وهي القلب.",
-    "النعمان بن بشير",
-    [b(52), m(1599)],
-    ["القلب", "الورع"],
-    "قلب مضغة صلاح فساد حلال حرام شبهات",
-  ],
-  [
-    "المؤمن القوي خير وأحب إلى الله من المؤمن الضعيف، وفي كل خير. احرص على ما ينفعك، واستعن بالله ولا تعجز.",
-    "أبو هريرة",
-    [m(2664)],
-    ["الإيمان", "العمل"],
-    "قوة همة استعانة حرص نفع عجز",
-  ],
-  [
-    "عجبا لأمر المؤمن، إن أمره كله خير، وليس ذاك لأحد إلا للمؤمن: إن أصابته سراء شكر فكان خيرا له، وإن أصابته ضراء صبر فكان خيرا له.",
-    "صهيب الرومي",
-    [m(2999)],
-    ["الصبر", "الشكر"],
-    "صبر شكر بلاء سراء ضراء ابتلاء",
-  ],
-  [
-    "المرء مع من أحب.",
-    "أنس بن مالك",
-    [b(6168), m(2640)],
-    ["الأخوة", "المحبة"],
-    "حب صحبة محبة",
-  ],
-  [
-    "من غشنا فليس منا.",
-    "أبو هريرة",
-    [m(101)],
-    ["المعاملات", "الأمانة"],
-    "غش خداع تجارة بيع امانة",
-  ],
-  [
-    "آية المنافق ثلاث: إذا حدث كذب، وإذا وعد أخلف، وإذا اؤتمن خان.",
-    "أبو هريرة",
-    [b(33), m(59)],
-    ["الأخلاق", "النفاق", "الأمانة"],
-    "كذب وعد خلف امانة خيانة منافق",
-  ],
-  [
-    "عليكم بالصدق، فإن الصدق يهدي إلى البر، وإن البر يهدي إلى الجنة، وما يزال الرجل يصدق ويتحرى الصدق حتى يكتب عند الله صديقا.",
-    "عبد الله بن مسعود",
-    [m(2607)],
-    ["الصدق", "الأخلاق"],
-    "صدق بر جنة كذب",
-  ],
-  [
-    "اتقوا الظلم، فإن الظلم ظلمات يوم القيامة.",
-    "جابر بن عبد الله",
-    [m(2578)],
-    ["الظلم", "الآخرة"],
-    "ظلم ظلمات قيامة",
-  ],
-  [
-    "المسلم أخو المسلم، لا يظلمه ولا يسلمه، ومن كان في حاجة أخيه كان الله في حاجته.",
-    "عبد الله بن عمر",
-    [b(2442), m(2580)],
-    ["الأخوة", "قضاء الحوائج"],
-    "اخوة حاجة عون ظلم ستر",
-  ],
-  [
-    "ترى المؤمنين في تراحمهم وتوادهم وتعاطفهم كمثل الجسد، إذا اشتكى عضوا تداعى له سائر الجسد بالسهر والحمى.",
-    "النعمان بن بشير",
-    [b(6011), m(2586)],
-    ["الأخوة", "الرحمة"],
-    "رحمة تراحم تواد تعاطف جسد امة",
-  ],
-  [
-    "المؤمن للمؤمن كالبنيان يشد بعضه بعضا.",
-    "أبو موسى الأشعري",
-    [b(481), m(2585)],
-    ["الأخوة", "التعاون"],
-    "بنيان تعاون وحدة اتحاد",
-  ],
-  [
-    "من صلى الصبح فهو في ذمة الله.",
-    "جندب بن عبد الله",
-    [m(657)],
-    ["الصلاة"],
-    "فجر صبح جماعة ذمة حفظ",
-  ],
-  [
-    "أقرب ما يكون العبد من ربه وهو ساجد، فأكثروا الدعاء.",
-    "أبو هريرة",
-    [m(482)],
-    ["الدعاء", "الصلاة"],
-    "سجود دعاء قرب",
-  ],
-  [
-    "من قال: سبحان الله وبحمده، في يوم مائة مرة، حطت خطاياه وإن كانت مثل زبد البحر.",
-    "أبو هريرة",
-    [b(6405), m(2691)],
-    ["الذكر", "المغفرة"],
-    "تسبيح ذكر مائة خطايا مغفرة",
-  ],
-  [
-    "من يرد الله به خيرا يفقهه في الدين.",
-    "معاوية بن أبي سفيان",
-    [b(71), m(1037)],
-    ["العلم", "الفقه"],
-    "فقه علم دين خير",
-  ],
-  [
-    "من لا يرحم لا يرحم.",
-    "أبو هريرة",
-    [b(5997), m(2318)],
-    ["الرحمة", "الأخلاق"],
-    "رحمة رفق اطفال",
-  ],
-  [
-    "لا يدخل الجنة قاطع رحم.",
-    "جبير بن مطعم",
-    [b(5984), m(2556)],
-    ["صلة الرحم", "الأسرة"],
-    "قطيعة رحم اقارب صلة ارحام",
-  ],
-  [
-    "من دل على خير فله مثل أجر فاعله.",
-    "أبو مسعود الأنصاري",
-    [m(1893)],
-    ["الدعوة", "الأجر"],
-    "دلالة خير اجر دعوة",
-  ],
-  [
-    "إن الله كتب الإحسان على كل شيء.",
-    "شداد بن أوس",
-    [m(1955)],
-    ["الإحسان", "الأخلاق"],
-    "احسان اتقان رفق",
-  ],
-  [
-    "بلغوا عني ولو آية، وحدثوا عن بني إسرائيل ولا حرج، ومن كذب علي متعمدا فليتبوأ مقعده من النار.",
-    "عبد الله بن عمرو بن العاص",
-    [b(3461)],
-    ["العلم", "الدعوة"],
-    "تبليغ دعوة علم كذب",
-  ],
-  [
-    "الماهر بالقرآن مع السفرة الكرام البررة، والذي يقرأ القرآن ويتتعتع فيه وهو عليه شاق له أجران.",
-    "عائشة أم المؤمنين",
-    [b(4937), m(798)],
-    ["القرآن", "الأجر"],
-    "قران تلاوة ماهر اجران",
-  ],
-  [
-    "الراحمون يرحمهم الرحمن، ارحموا من في الأرض يرحمكم من في السماء.",
-    "عبد الله بن عمرو بن العاص",
-    [{ book: "abudawud", number: 4941 }, { book: "tirmidhi", number: 1924 }],
-    ["الرحمة", "الأخلاق"],
-    "رحمة رحمن ارحموا",
-  ],
-  [
-    "لا يشكر الله من لا يشكر الناس.",
-    "أبو هريرة",
-    [{ book: "abudawud", number: 4811 }, { book: "tirmidhi", number: 1954 }],
-    ["الشكر", "الأخلاق"],
-    "شكر امتنان فضل",
-  ],
-  [
-    "الدعاء هو العبادة.",
-    "النعمان بن بشير",
-    [{ book: "abudawud", number: 1479 }, { book: "tirmidhi", number: 3371 }],
-    ["الدعاء", "العبادة"],
-    "دعاء عبادة سؤال",
-  ],
-  [
-    "يا غلام، إني أعلمك كلمات: احفظ الله يحفظك، احفظ الله تجده تجاهك، إذا سألت فاسأل الله، وإذا استعنت فاستعن بالله.",
-    "عبد الله بن عباس",
-    [{ book: "tirmidhi", number: 2516 }, { book: "ahmad" }],
-    ["التوكل", "الدعاء"],
-    "حفظ الله استعانة سؤال توكل وصية",
-  ],
-  [
-    "من حسن إسلام المرء تركه ما لا يعنيه.",
-    "أبو هريرة",
-    [{ book: "tirmidhi", number: 2317 }, { book: "ibnmajah" }],
-    ["الأخلاق", "الورع"],
-    "ترك فضول ما لا يعني لغو",
-  ],
-  [
-    "أكمل المؤمنين إيمانا أحسنهم خلقا.",
-    "أبو هريرة",
-    [{ book: "abudawud", number: 4682 }, { book: "tirmidhi", number: 1162 }],
-    ["الأخلاق", "الإيمان"],
-    "حسن خلق ايمان كمال",
-  ],
-  [
-    "ما ملأ آدمي وعاء شرا من بطنه، بحسب ابن آدم أكلات يقمن صلبه، فإن كان لا محالة فثلث لطعامه وثلث لشرابه وثلث لنفسه.",
-    "المقدام بن معد يكرب",
-    [{ book: "tirmidhi", number: 2380 }, { book: "ibnmajah" }],
-    ["الصحة", "الطعام"],
-    "طعام بطن اكل شبع اعتدال صحة",
-  ],
-  [
-    "إن أول ما يحاسب به العبد يوم القيامة من عمله صلاته، فإن صلحت فقد أفلح وأنجح، وإن فسدت فقد خاب وخسر.",
-    "أبو هريرة",
-    [{ book: "tirmidhi", number: 413 }, { book: "nasai", number: 465 }],
-    ["الصلاة", "الآخرة"],
-    "صلاة حساب قيامة اول ما يحاسب",
-  ],
-  [
-    "طلب العلم فريضة على كل مسلم.",
-    "أنس بن مالك",
-    [{ book: "ibnmajah", number: 224 }],
-    ["العلم"],
-    "طلب علم فريضة تعلم",
-  ],
-  [
-    "إنما بعثت لأتمم صالح الأخلاق.",
-    "أبو هريرة",
-    [{ book: "ahmad", number: 8952 }, { book: "malik", number: 1609 }],
-    ["الأخلاق"],
-    "بعثة مكارم اخلاق حسن خلق",
-  ],
-];
-
-export const HADITHS: Hadith[] = RAW.map(([text, narrator, sources, topics, tags], index) => ({
-  id: index + 1,
-  text,
-  narrator,
-  sources,
-  topics,
-  tags,
+/** المختارات: تُستعمل لحديث اليوم ولقسم «أحاديث مختارة». */
+export const FEATURED: Hadith[] = (featuredRaw as FeaturedRaw[]).map(item => ({
+  key: `f${item.id}`,
+  text: item.text,
+  narrator: item.narrator,
+  topics: item.topics,
+  sources: item.sources.map(source => ({ book: source.book as BookKey, number: source.number })),
 }));
 
-export const TOPICS = Array.from(new Set(HADITHS.flatMap(h => h.topics))).sort((a, c) =>
-  a.localeCompare(c, "ar")
-);
+type Payload = { kitab: string[]; bab: string[]; rows: [string | null, number, number, string][] };
 
-const DIACRITICS = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
+export type Corpus = {
+  entries: { hadith: Hadith; folded: string }[];
+  kitabs: Record<"bukhari" | "muslim", string[]>;
+  total: number;
+};
+
+const DIACRITICS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 
 /** توحيد الحروف لتوسيع البحث: الهمزات والياء والتاء المربوطة. الطول يبقى كما هو. */
 export function foldArabic(value: string) {
@@ -459,43 +87,116 @@ export function normalizeQuery(value: string) {
   return foldArabic(value.replace(DIACRITICS, "")).trim().split(/\s+/).filter(Boolean);
 }
 
-function haystack(h: Hadith) {
-  return foldArabic(
-    `${h.text} ${h.narrator} ${h.topics.join(" ")} ${h.tags ?? ""} ${h.sources
-      .map(s => BOOK_LABEL[s.book])
-      .join(" ")}`
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * يطابق الكلمة كاملةً مع السوابق (و ف ب ل ك + ال) واللواحق الشائعة، فلا تطابق «الصدق» كلمة «الصدقة».
+ * المجموعات: 1 = ما قبل الكلمة، 2 = السابقة، 3 = الكلمة نفسها.
+ */
+export function termPattern(term: string) {
+  return new RegExp(
+    `(^|[^\\p{L}])([وفبلك]?(?:ال)?)(${escapeRegExp(term)})(?:ها|هم|هما|كم|نا|ان|ين|ون|ات|ك|ي|ا)?(?![\\p{L}])`,
+    "gu"
   );
 }
 
-const INDEX = new Map(HADITHS.map(h => [h.id, haystack(h)]));
+async function fetchBook(book: "bukhari" | "muslim"): Promise<Payload> {
+  const response = await fetch(`/data/hadith/${book}.json`);
+  if (!response.ok) throw new Error(`hadith ${book}: ${response.status}`);
+  return response.json();
+}
 
-export type HadithFilter = { query: string; book: BookKey | "all"; topic: string | "all" };
+let corpusPromise: Promise<Corpus> | null = null;
 
-export function searchHadith({ query, book, topic }: HadithFilter): Hadith[] {
+/** يحمّل صحيحَي البخاري ومسلم مرة واحدة ويبني فهرس البحث. */
+export function loadCorpus(): Promise<Corpus> {
+  if (!corpusPromise) {
+    corpusPromise = Promise.all([fetchBook("bukhari"), fetchBook("muslim")])
+      .then(([bukhari, muslim]) => {
+        const entries: Corpus["entries"] = [];
+        const add = (book: "bukhari" | "muslim", data: Payload) => {
+          data.rows.forEach(([number, kitabIndex, babIndex, text], index) => {
+            const kitab = kitabIndex >= 0 ? data.kitab[kitabIndex] : undefined;
+            const bab = babIndex >= 0 ? data.bab[babIndex] : undefined;
+            entries.push({
+              hadith: {
+                key: `${book}:${index}`,
+                text,
+                sources: [{ book, number: number ?? undefined }],
+                topics: [],
+                kitab,
+                bab,
+              },
+              folded: foldArabic(`${text} ${kitab ?? ""} ${bab ?? ""}`),
+            });
+          });
+        };
+        add("bukhari", bukhari);
+        add("muslim", muslim);
+        // المختارات التي ليست في الصحيحين تدخل في البحث أيضًا.
+        for (const hadith of FEATURED) {
+          if (hadith.sources.some(s => s.book === "bukhari" || s.book === "muslim")) continue;
+          entries.push({
+            hadith,
+            folded: foldArabic(`${hadith.text} ${hadith.topics.join(" ")} ${hadith.narrator ?? ""}`),
+          });
+        }
+        return {
+          entries,
+          kitabs: { bukhari: bukhari.kitab, muslim: muslim.kitab },
+          total: entries.length,
+        };
+      })
+      .catch(error => {
+        corpusPromise = null; // allow retry
+        throw error;
+      });
+  }
+  return corpusPromise;
+}
+
+export type HadithFilter = { query: string; book: BookKey | "all"; kitab: string | "all" };
+
+export function searchHadith(corpus: Corpus, { query, book, kitab }: HadithFilter): Hadith[] {
   const terms = normalizeQuery(query);
-  return HADITHS.filter(h => {
-    if (book !== "all" && !h.sources.some(s => s.book === book)) return false;
-    if (topic !== "all" && !h.topics.includes(topic)) return false;
-    const text = INDEX.get(h.id) ?? "";
-    return terms.every(term => text.includes(term));
-  });
+  const patterns = terms.map(termPattern);
+  const scored: { hadith: Hadith; score: number }[] = [];
+  for (const { hadith, folded } of corpus.entries) {
+    if (book !== "all" && !hadith.sources.some(s => s.book === book)) continue;
+    if (kitab !== "all" && hadith.kitab !== kitab) continue;
+    let score = 0;
+    let matches = true;
+    for (const pattern of patterns) {
+      pattern.lastIndex = 0;
+      let count = 0;
+      while (count < 3 && pattern.exec(folded)) count++;
+      if (count === 0) {
+        matches = false;
+        break;
+      }
+      score += count;
+    }
+    if (matches) scored.push({ hadith, score: patterns.length ? score / Math.sqrt(folded.length) : 0 });
+  }
+  // مع وجود كلمات بحث: الأحاديث الأكثر تركيزًا على الكلمة أولًا (فلا تتصدر الروايات الطويلة).
+  if (terms.length) scored.sort((a, b) => b.score - a.score);
+  return scored.map(item => item.hadith);
 }
 
 function dayNumber(date: Date) {
   return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
 }
 
-/** حديث اليوم: يتبدل كل يوم بحسب تاريخ الجهاز، ولا يتكرر حديث قبل أن تُعرض بقية الأحاديث. */
-export function hadithOfTheDay(date = new Date()): Hadith {
-  // خطوة أولية مع عدد الأحاديث تضمن المرور على كل الأحاديث قبل اكتمال الدورة.
-  const n = HADITHS.length;
-  let step = 7;
-  while (gcd(step, n) !== 1) step++;
-  return HADITHS[(dayNumber(date) * step) % n];
-}
-
 function gcd(a: number, c: number): number {
   return c === 0 ? a : gcd(c, a % c);
+}
+
+/** حديث اليوم: يتبدل كل يوم بحسب تاريخ الجهاز، ولا يتكرر حديث قبل أن تُعرض بقية المختارات. */
+export function hadithOfTheDay(date = new Date()): Hadith {
+  const n = FEATURED.length;
+  let step = 7;
+  while (gcd(step, n) !== 1) step++;
+  return FEATURED[(dayNumber(date) * step) % n];
 }
 
 export function formatSources(h: Hadith) {
@@ -505,5 +206,8 @@ export function formatSources(h: Hadith) {
 }
 
 export function hadithShareText(h: Hadith) {
-  return `«${h.text}»\n\nعن ${h.narrator} رضي الله عنه\nالمصدر: ${formatSources(h)}\n\nمَلاذ`;
+  const lines = [`«${h.text}»`];
+  if (h.narrator) lines.push(`عن ${h.narrator}`);
+  lines.push(`المصدر: ${formatSources(h)}`, "", "مَلاذ");
+  return lines.join("\n");
 }

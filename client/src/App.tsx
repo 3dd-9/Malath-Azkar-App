@@ -8,6 +8,7 @@ import Home from "./pages/Home";
 import Azkar from "./pages/Azkar";
 import AzkarCategory from "./pages/AzkarCategory";
 import Hadith from "./pages/Hadith";
+import About from "./pages/About";
 import Privacy from "./pages/Privacy";
 import PrayerTimes from "./pages/PrayerTimes";
 import AdhanWatcher from "./components/AdhanWatcher";
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/azkar" component={Azkar} />
       <Route path="/azkar/:category" component={AzkarCategory} />
       <Route path="/hadith" component={Hadith} />
+      <Route path="/about" component={About} />
       <Route path="/prayer" component={PrayerTimes} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/admin/statistics" component={Statistics} />

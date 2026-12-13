@@ -1,12 +1,13 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Copy, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  hadithShareText,
   BOOK_LABEL,
   formatSources,
-  hadithShareText,
   normalizeQuery,
+  termPattern,
   foldArabic,
   type Hadith,
 } from "@/data/hadith";
@@ -18,12 +19,11 @@ function highlight(text: string, query: string) {
   const folded = foldArabic(text);
   const ranges: [number, number][] = [];
   for (const term of terms) {
-    let from = 0;
-    for (;;) {
-      const at = folded.indexOf(term, from);
-      if (at === -1) break;
-      ranges.push([at, at + term.length]);
-      from = at + term.length;
+    const pattern = termPattern(term);
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(folded))) {
+      const start = match.index + match[1].length + match[2].length;
+      ranges.push([start, start + term.length]);
     }
   }
   if (!ranges.length) return text;
@@ -58,6 +58,8 @@ export default function HadithCard({
   query?: string;
   featured?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const long = hadith.text.length > 420;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(hadithShareText(hadith));
@@ -86,8 +88,17 @@ export default function HadithCard({
       <div className={`flex-1 ${featured ? "p-6 md:p-8" : "p-5 md:p-6"}`}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-[var(--s-accent)]/15 px-3 py-1 text-xs font-bold text-[var(--s-accent-text)]">
-            صحيح
+            {featured || hadith.key.startsWith("f")
+              ? "مختار"
+              : hadith.sources.some(source => source.book === "bukhari" || source.book === "muslim")
+                ? "من الصحيحين"
+                : "حديث"}
           </span>
+          {hadith.kitab && (
+            <span className="rounded-full bg-[var(--s-chip-bg)] px-3 py-1 text-xs font-semibold text-[var(--s-chip-fg)]">
+              {hadith.kitab}
+            </span>
+          )}
           {hadith.topics.slice(0, 3).map(topic => (
             <span key={topic} className="rounded-full bg-[var(--s-chip-bg)] px-3 py-1 text-xs font-semibold text-[var(--s-chip-fg)]">
               {topic}
@@ -95,14 +106,28 @@ export default function HadithCard({
           ))}
         </div>
         <p
-          className={`text-[var(--s-text)] ${featured ? "text-2xl leading-[2.6rem] md:text-3xl md:leading-[3.4rem]" : "text-xl leading-10"}`}
+          className={`whitespace-pre-line text-[var(--s-text)] ${
+            featured ? "text-2xl leading-[2.6rem] md:text-3xl md:leading-[3.4rem]" : "text-xl leading-10"
+          } ${long && !expanded ? "line-clamp-6" : ""}`}
           style={{ fontFamily: "Amiri, serif" }}
         >
           <span className="text-[var(--s-accent)]">«</span>
           {highlight(hadith.text, query)}
           <span className="text-[var(--s-accent)]">»</span>
         </p>
-        <p className="mt-4 text-sm font-semibold text-[var(--s-muted)]">عن {hadith.narrator} رضي الله عنه</p>
+        {long && (
+          <button
+            type="button"
+            onClick={() => setExpanded(value => !value)}
+            className="mt-2 text-sm font-bold text-[var(--s-primary)] hover:underline"
+          >
+            {expanded ? "إخفاء" : "قراءة الحديث كاملًا"}
+          </button>
+        )}
+        {hadith.narrator && (
+          <p className="mt-4 text-sm font-semibold text-[var(--s-muted)]">عن {hadith.narrator}</p>
+        )}
+        {hadith.bab && <p className="mt-2 text-xs leading-6 text-[var(--s-faint)]">{hadith.bab}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
           {hadith.sources.map(source => (
             <span

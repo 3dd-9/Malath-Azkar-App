@@ -1,37 +1,44 @@
-import { GraduationCap } from "lucide-react";
-import { CONTRIBUTORS } from "@/data/contributors";
+import { CONTRIBUTORS, REPORT } from "@/data/contributors";
 
-export default function Contributors() {
+/** Names of the contributing students and the course the report was written for. */
+export default function Contributors({ heading = true }: { heading?: boolean }) {
   return (
-    <section aria-labelledby="contributors-title" className="rounded-3xl border border-[var(--s-border)] bg-[var(--s-surface)] p-6 md:p-10">
-      <div className="mx-auto max-w-2xl text-center">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--s-accent)]/15 text-[var(--s-accent-text)]">
-          <GraduationCap className="h-6 w-6" />
-        </span>
-        <h2 id="contributors-title" className="mt-4 text-2xl font-extrabold text-[var(--s-primary)]">
-          الطلاب المساهمون
-        </h2>
-        <p className="mt-2 text-sm leading-7 text-[var(--s-muted)]">
-          شكرًا لكل من أسهم بجهده في إنجاز هذا المشروع.
-        </p>
+    <section
+      aria-labelledby="contributors-title"
+      className="rounded-3xl border border-[var(--s-border)] bg-[var(--s-surface)] p-6 md:p-10"
+    >
+      <div className="text-center">
+        {heading && (
+          <>
+            <p className="text-sm font-bold text-[var(--s-accent-text)]">{REPORT.title}</p>
+            <h2 id="contributors-title" className="mt-1 text-2xl font-extrabold text-[var(--s-primary)]">
+              الطلاب المساهمون
+            </h2>
+          </>
+        )}
       </div>
-      <ul className="mx-auto mt-8 grid max-w-3xl gap-3 sm:grid-cols-2">
-        {CONTRIBUTORS.map((name, index) => (
+      <ul className="mx-auto mt-6 flex max-w-4xl flex-wrap justify-center gap-3">
+        {CONTRIBUTORS.map(name => (
           <li
             key={name}
-            className="flex items-center gap-4 rounded-2xl border border-[var(--s-border)] bg-[var(--s-bg)] px-4 py-4"
+            className="flex w-full items-center gap-3 rounded-xl border border-[var(--s-border)] bg-[var(--s-bg)] px-4 py-3 sm:w-[calc(50%-0.375rem)] lg:w-[calc(25%-0.5625rem)]"
           >
             <span
               aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--s-primary)] text-lg font-extrabold text-white"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--s-primary)] text-base font-extrabold text-white"
             >
               {name.charAt(0)}
             </span>
-            <span className="text-base font-bold">{name}</span>
-            <span className="sr-only">{index + 1}</span>
+            <span className="text-sm font-bold leading-6">{name}</span>
           </li>
         ))}
       </ul>
+      <div className="mx-auto mt-8 flex max-w-md flex-col items-center gap-1 border-t border-[var(--s-border)] pt-6 text-center">
+        <p className="text-base font-extrabold">{REPORT.title}</p>
+        <p className="text-sm text-[var(--s-muted)]">
+          {REPORT.teacherLabel}: <span className="font-bold text-[var(--s-fg)]">{REPORT.teacher}</span>
+        </p>
+      </div>
     </section>
   );
 }

@@ -4,4 +4,13 @@ export const CONTRIBUTORS = [
   "عبدالملك محمد محمود",
   "عبدالله علاء محمود",
   "عمر ثائر جاسم",
+  "يوسف حسن عسكر",
+  "قصي معد محمد",
+  "عبدالرحمن صادق حمود",
 ] as const;
+
+export const REPORT = {
+  title: "تقرير خاص لمادة الحاسوب",
+  teacherLabel: "مدرس المادة",
+  teacher: "طه ياسين",
+} as const;

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import RemindersButton from "@/components/RemindersButton";
 import { useSiteTheme } from "@/hooks/useSiteTheme";
 import { useInstallPrompt } from "@/lib/install";
-import { CONTRIBUTORS } from "@/data/contributors";
+import { REPORT } from "@/data/contributors";
 
 const SECTIONS = [
   { href: "/", label: "الرئيسية", icon: Home },
@@ -95,16 +95,14 @@ export default function SiteShell({ children, actions, reminders = true }: Props
         <div className="mx-auto max-w-6xl px-4 py-8 text-center md:px-8">
           <p className="text-lg font-extrabold text-[var(--s-primary)]">مَلاذ</p>
           <p className="mt-1 text-sm text-[var(--s-muted)]">أذكار الصباح والمساء، والحديث الشريف، ومواقيت الصلاة.</p>
-          <p className="mt-5 text-xs font-semibold text-[var(--s-faint)]">الطلاب المساهمون في المشروع</p>
-          <p className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-[var(--s-text)]">
-            {CONTRIBUTORS.map((name, index) => (
-              <span key={name} className="flex items-center gap-3">
-                {index > 0 && <span aria-hidden="true" className="text-[var(--s-accent)]">✦</span>}
-                {name}
-              </span>
-            ))}
+          <p className="mt-4 text-sm text-[var(--s-text)]">
+            {REPORT.title} · {REPORT.teacherLabel}: {REPORT.teacher}
           </p>
-          <p className="mt-5 text-xs text-[var(--s-faint)]">
+          <p className="mt-4 flex items-center justify-center gap-4 text-xs text-[var(--s-faint)]">
+            <Link href="/about" className="hover:text-[var(--s-fg)]">
+              عن المشروع والمساهمون
+            </Link>
+            <span aria-hidden="true">·</span>
             <Link href="/privacy" className="hover:text-[var(--s-fg)]">
               سياسة الخصوصية
             </Link>
