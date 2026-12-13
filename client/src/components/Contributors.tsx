@@ -1,6 +1,6 @@
 import { CONTRIBUTORS, REPORT } from "@/data/contributors";
 
-/** Names of the contributing students and the course the report was written for. */
+/** Names of the contributing students and the school project details. */
 export default function Contributors({ heading = true }: { heading?: boolean }) {
   return (
     <section
@@ -33,8 +33,10 @@ export default function Contributors({ heading = true }: { heading?: boolean }) 
           </li>
         ))}
       </ul>
-      <div className="mx-auto mt-8 flex max-w-md flex-col items-center gap-1 border-t border-[var(--s-border)] pt-6 text-center">
-        <p className="text-base font-extrabold">{REPORT.title}</p>
+      <div className="mx-auto mt-8 flex max-w-2xl flex-col items-center gap-1 border-t border-[var(--s-border)] pt-6 text-center">
+        <p className="text-sm text-[var(--s-muted)]">
+          {REPORT.schoolLabel}: <span className="font-bold text-[var(--s-fg)]">{REPORT.school}</span>
+        </p>
         <p className="text-sm text-[var(--s-muted)]">
           {REPORT.teacherLabel}: <span className="font-bold text-[var(--s-fg)]">{REPORT.teacher}</span>
         </p>

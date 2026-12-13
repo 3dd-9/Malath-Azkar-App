@@ -95,8 +95,9 @@ export default function SiteShell({ children, actions, reminders = true }: Props
         <div className="mx-auto max-w-6xl px-4 py-8 text-center md:px-8">
           <p className="text-lg font-extrabold text-[var(--s-primary)]">مَلاذ</p>
           <p className="mt-1 text-sm text-[var(--s-muted)]">أذكار الصباح والمساء، والحديث الشريف، ومواقيت الصلاة.</p>
-          <p className="mt-4 text-sm text-[var(--s-text)]">
-            {REPORT.title} · {REPORT.teacherLabel}: {REPORT.teacher}
+          <p className="mt-4 text-sm text-[var(--s-text)]">{REPORT.title}</p>
+          <p className="mt-1 text-xs text-[var(--s-muted)]">
+            {REPORT.schoolLabel}: {REPORT.school} · {REPORT.teacherLabel}: {REPORT.teacher}
           </p>
           <p className="mt-4 flex items-center justify-center gap-4 text-xs text-[var(--s-faint)]">
             <Link href="/about" className="hover:text-[var(--s-fg)]">

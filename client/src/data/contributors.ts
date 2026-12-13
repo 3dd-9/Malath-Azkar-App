@@ -10,7 +10,9 @@ export const CONTRIBUTORS = [
 ] as const;
 
 export const REPORT = {
-  title: "تقرير خاص لمادة الحاسوب",
+  title: "مشروع خاص لمادة الحاسوب",
+  schoolLabel: "اسم المدرسة",
+  school: "ثانوية الذاكرين النموذجية للبنين",
   teacherLabel: "مدرس المادة",
   teacher: "طه ياسين",
 } as const;
