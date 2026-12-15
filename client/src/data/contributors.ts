@@ -7,6 +7,7 @@ export const CONTRIBUTORS = [
   "يوسف حسن عسكر",
   "قصي معد محمد",
   "عبدالرحمن صادق حمود",
+  "يونس طارق عبدالله",
 ] as const;
 
 export const REPORT = {
